@@ -8,7 +8,7 @@ import { carregar, chaveCorte } from "./estado.js";
 
 export const MIN_DURACAO = 20;
 export const MAX_DURACAO = 60;
-export const PASSO = 15;
+export const ALVO_DURACAO = 45;
 export const MAX_CANDIDATOS = 12;
 
 const arredondar = (n) => Math.round(Number(n) * 100) / 100;
@@ -24,18 +24,47 @@ function linhaUnica(texto, limite = 120) {
   return String(texto || "").replace(/\s+/g, " ").trim().slice(0, limite);
 }
 
+function janelaEm(words, indice) {
+  const inicioAlvo = Number(words[indice].start);
+  let fimIndice = indice;
+  while (fimIndice + 1 < words.length && Number(words[fimIndice + 1].end) - inicioAlvo < ALVO_DURACAO) {
+    fimIndice += 1;
+  }
+  let inicioIndice = indice;
+  while (
+    inicioIndice > 0 &&
+    Number(words[fimIndice].end) - Number(words[inicioIndice].start) < MIN_DURACAO
+  ) {
+    inicioIndice -= 1;
+  }
+  const inicio = Number(words[inicioIndice].start);
+  const fim = Number(words[fimIndice].end);
+  if (!Number.isFinite(inicio) || !Number.isFinite(fim)) return null;
+  if (fim - inicio < MIN_DURACAO || fim - inicio > MAX_DURACAO) return null;
+  return { inicioIndice, fimIndice, inicio, fim };
+}
+
 export function montarCandidatos(words) {
   if (!Array.isArray(words) || !words.length) throw new Error("transcrição sem palavras");
   const candidatos = [];
-  for (let i = 0; i < words.length && candidatos.length < MAX_CANDIDATOS; i += PASSO) {
-    const inicio = Number(words[i].start);
-    let j = i;
-    while (j + 1 < words.length && Number(words[j + 1].end) - inicio < MAX_DURACAO) j += 1;
-    const fim = Number(words[j].end);
-    if (!Number.isFinite(inicio) || !Number.isFinite(fim)) continue;
-    if (fim - inicio < MIN_DURACAO) continue;
-    const texto = words.slice(i, j + 1).map((w) => w.text).join(" ").replace(/\s+/g, " ").trim().slice(0, 700);
-    candidatos.push({ indice: candidatos.length, inicio: arredondar(inicio), fim: arredondar(fim), texto });
+  const usados = new Set();
+  const quantidade = Math.min(MAX_CANDIDATOS, words.length);
+  for (let k = 0; k < quantidade; k += 1) {
+    const indice = Math.floor((k * (words.length - 1)) / Math.max(1, quantidade - 1));
+    const janela = janelaEm(words, indice);
+    if (!janela) continue;
+    const inicio = arredondar(janela.inicio);
+    if (usados.has(inicio)) continue;
+    usados.add(inicio);
+    const texto = words
+      .slice(janela.inicioIndice, janela.fimIndice + 1)
+      .map((w) => w.text).join(" ").replace(/\s+/g, " ").trim().slice(0, 700);
+    candidatos.push({
+      indice: candidatos.length,
+      inicio,
+      fim: arredondar(janela.fim),
+      texto,
+    });
   }
   if (!candidatos.length) throw new Error("episódio curto demais para um corte de 20s");
   return candidatos;

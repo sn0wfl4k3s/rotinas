@@ -103,6 +103,17 @@ test("corte: candidatos respeitam 20-60s e limite de 12", () => {
     assert.ok(c.fim - c.inicio >= 20 - 0.01);
     assert.ok(c.fim - c.inicio <= 60 + 0.01);
   }
+  assert.ok(candidatos[0].inicio < 60);
+  assert.ok(candidatos.at(-1).inicio > 800);
+});
+
+test("corte: janela no fim do episódio volta para caber 20s", () => {
+  const words = Array.from({ length: 30 }, (_, i) => ({ start: i * 2, end: i * 2 + 1.5, text: `p${i}` }));
+  const candidatos = montarCandidatos(words);
+  const ultimo = candidatos.at(-1);
+  assert.ok(ultimo.fim <= 60);
+  assert.ok(ultimo.fim - ultimo.inicio >= 20);
+  assert.ok(ultimo.inicio > 0);
 });
 
 test("corte: episódio curto demais não gera candidato", () => {
