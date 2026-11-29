@@ -17,3 +17,8 @@ state/
 postar-no-RdS/credentials/
 postar-no-RdS/node_modules/
 postar-no-RdS/state/
+
+postar-cortes/credentials/
+postar-cortes/node_modules/
+postar-cortes/state/
+postar-cortes/work/
